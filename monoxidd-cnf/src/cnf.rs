@@ -16,7 +16,7 @@ pub fn weighted_literal<'id>(
 		neg_w: f64,
         pos_w: f64, 
 		var:&Node, 
-		one:&Node
+		_one:&Node
 	) -> AllocResult<Node> {
 	let c_true = MTBDDFunction::constant(manager, F64::from(pos_w))?;
     let c_false = MTBDDFunction::constant(manager, F64::from(neg_w))?;

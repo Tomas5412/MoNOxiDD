@@ -163,7 +163,7 @@ mod tests {
 
     #[test]
     fn parses_my_file() {
-        let input = std::fs::read("test/data/csd.dft.cnf").unwrap();
+        let input = std::fs::read("test/csd.dft.cnf").unwrap();
         let (rest, circuit) = parse::<TestError>()(&input).expect("parse failed");
         assert!(rest.is_empty());
         println!("{} clauses", circuit.num_clauses());

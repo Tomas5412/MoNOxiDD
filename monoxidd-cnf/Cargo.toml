@@ -7,4 +7,10 @@ edition = "2024"
 monoxidd        = { workspace = true }
 oxidd = {path = "../../oxidd/crates/oxidd" }
 oxidd-core = {path = "../../oxidd/crates/oxidd-core"}
+oxidd-reorder = {path = "../../oxidd/crates/oxidd-reorder"}
+petgraph = "0.8.3"
 rand = "0.10.4"
+clap = { version = "4.4.8", features = ["derive"], optional = true }
+
+[features]
+clap = ["dep:clap"]

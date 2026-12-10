@@ -1,16 +1,15 @@
 //! parser helping functions
 
 use std::mem::size_of;
-use std::ops::{Range, RangeFrom, RangeTo};
+use std::ops::RangeTo;
 use nom::bytes::complete::tag;
-use nom::character::complete::{char, i64 as signed, line_ending, space0, space1, u64};
+use nom::character::complete::{char, i64 as signed, line_ending, space0, space1};
 use nom::number::complete::double;
 use nom::branch::alt;
-use nom::combinator::{cut, value, not, eof};
+use nom::combinator::{cut, not, eof};
 use nom::error::{ContextError, ErrorKind, ParseError, context};
-use nom::sequence::preceded;
 use nom::{
-    AsBytes, AsChar, Compare, Err, IResult, InputIter, InputLength, InputTakeAtPosition, Parser,
+    AsBytes, AsChar, Err, IResult, Parser,
     Slice,
 };
 

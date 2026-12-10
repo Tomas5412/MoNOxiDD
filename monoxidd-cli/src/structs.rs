@@ -1,4 +1,30 @@
-use clap::Parser;
+use std::fmt::Display;
+use clap::{Parser, ValueEnum};
+
+
+#[derive(Debug, Clone, ValueEnum)]
+pub enum VarHeuristic {
+    Random,
+    FromFile,
+    Mcs,
+    InvMcs
+}
+
+
+// Te pide el trait ToString, pero con display funcionta tambn
+impl Display for VarHeuristic {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self{
+            Self::FromFile => "from-file",
+            Self::Mcs => "mcs",
+            Self::InvMcs => "inv-mcs",
+            Self::Random => "random",
+        };
+        write!(f, "")
+    }
+}
+
+
 
 #[derive(Parser, Debug, Clone)]
 pub struct CnfCommand{
@@ -12,11 +38,11 @@ pub struct CnfCommand{
     #[arg(long, default_value_t = false)]
     pub debug: bool,
     /// Heuristic for diagram var order
-    #[arg(long, default_value = "Random")]
-    pub diagram_var_order: String,
+    #[arg(long, value_enum, default_value_t = VarHeuristic::Random)]
+    pub diagram_var_order: VarHeuristic,
     /// Heuristic for cluster var order
-    #[arg(long, default_value = "Random")]
-    pub cluster_var_order: String,
+    #[arg(long, value_enum, default_value_t = VarHeuristic::Random)]
+    pub cluster_var_order: VarHeuristic,
     /// Heuristic for choosing the clause rank
     #[arg(long, default_value = "Mono")]
     pub cluster_rank: String,
@@ -43,11 +69,11 @@ pub struct FTCommand{
     #[arg(long, default_value = "ADDMC")]
     pub wmc_type: String,
     /// Heuristic for diagram var order
-    #[arg(long, default_value = "Random")]
-    pub diagram_var_order: String,
+    #[arg(long, value_enum, default_value_t = VarHeuristic::Random)]
+    pub diagram_var_order: VarHeuristic,
     /// Heuristic for cluster var order
-    #[arg(long, default_value = "Random")]
-    pub cluster_var_order: String,
+    #[arg(long, value_enum, default_value_t = VarHeuristic::Random)]
+    pub cluster_var_order: VarHeuristic,
     /// Heuristic for clause rank
     #[arg(long, default_value = "Mono")]
     pub cluster_rank: String,

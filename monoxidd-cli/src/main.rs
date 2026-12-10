@@ -1,9 +1,12 @@
-use monoxidd_cnf::calculate_wmc;
+use monoxidd_cnf::{Heuristic, calculate_wmc};
 use monoxidd_parser::load_file;
 use monoxidd_fta::fault_tree::FaultTree;
 use std::process::ExitCode;
+use std::convert::Into;
 use clap::Parser;
 use structs::*;
+
+use crate::structs::VarHeuristic;
 mod structs;
 
 #[derive(Parser, Debug)]
@@ -31,20 +34,31 @@ enum Command {
     Ft(FTCommand),
 }
 
+impl Into<Heuristic> for VarHeuristic {
+    fn into(self) -> Heuristic {
+        match self {
+            VarHeuristic::Random => Heuristic::Random,
+            VarHeuristic::Mcs => Heuristic::Mcs,
+            VarHeuristic::InvMcs => Heuristic::InvMcs,
+            VarHeuristic::FromFile => Heuristic::FromFile,
+        }
+    }
+}
+
 
 fn cnf_wc(
     filepath:&str,
     debug: bool, 
     wmc_type: &str,
-    diagram_var_order: &str,
-    cluster_var_order: &str,
+    diagram_var_order: Heuristic,
+    cluster_var_order: Heuristic,
     cluster_rank: &str,
     choose_cluster: &str) -> ExitCode {
     let Some(circuit) = load_file(filepath) else {
         return ExitCode::FAILURE; // the parser displayed the relevant errors
     };
 
-    let model_count = match calculate_wmc(&circuit, debug, &wmc_type, &diagram_var_order, &cluster_var_order, &cluster_rank, &choose_cluster) {
+    let model_count = match calculate_wmc(&circuit, debug, &wmc_type, diagram_var_order, cluster_var_order, &cluster_rank, &choose_cluster) {
     Ok(v) => v,
     Err(_) => {
         eprintln!("error: out of memory while building the diagrams");
@@ -64,7 +78,7 @@ fn cnf_command(command: CnfCommand) -> ExitCode {
     let cluster_var_order = command.cluster_var_order;
     let cluster_rank = command.cluster_rank;
     let choose_cluster = command.choose_cluster;
-    cnf_wc(&filepath, debug, &wmc_type, &diagram_var_order, &cluster_var_order, &cluster_rank, &choose_cluster)
+    cnf_wc(&filepath, debug, &wmc_type, diagram_var_order.into(), cluster_var_order.into(), &cluster_rank, &choose_cluster)
 }
 
 fn ft_wmc(command: FTCommand) -> ExitCode {
@@ -86,7 +100,7 @@ fn ft_wmc(command: FTCommand) -> ExitCode {
     let cluster_rank = command.cluster_rank;
     let choose_cluster = command.choose_cluster;
 
-    cnf_wc(&filepath, debug, &wmc_type, &diagram_var_order, &cluster_var_order, &cluster_rank, &choose_cluster)
+    cnf_wc(&filepath, debug, &wmc_type, diagram_var_order.into(), cluster_var_order.into(), &cluster_rank, &choose_cluster)
 }
 
 

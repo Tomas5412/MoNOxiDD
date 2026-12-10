@@ -50,7 +50,7 @@ impl FaultTree<String> {
         FaultTree {
             nodes: IndexVec::new(),
             root_id: NodeId::new(0),
-            node_counter: (0 as usize),
+            node_counter: (0_usize),
         }
     }
 
@@ -58,8 +58,7 @@ impl FaultTree<String> {
     pub fn new_from_file(filename: &str) -> Self {
         let mut ft_norm = FaultTreeNormalizer::default();
         ft_norm.read_from_file(filename);
-        let mut ft = FaultTree::from(ft_norm);
-        ft
+        FaultTree::from(ft_norm)
     }
 
     /// Internal method, changes the id of the root node.

@@ -495,8 +495,13 @@ impl Circuit {
     /// Get all variables used in one certain clause.
     ///
     /// i should be the index of the clause in the vector.
-    pub fn get_vars_of_clause(&self, i: usize) -> Option<HashSet<Var>> {
+    pub fn get_vars_of_clause(&self, i: usize) -> Option<Vec<Var>> {
         let lits = self.clauses.clause(i)?;
         Some(lits.iter().filter_map(|l| l.get_input()).collect())
+    }
+
+    pub fn get_size_of_clause(&self, i:usize) -> Option<usize> {
+        let cl = self.clauses.clause(i)?;
+        Some(cl.len())
     }
 }
