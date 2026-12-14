@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 use std::fmt::{self, Write};
-use std::collections::HashSet;
 
 
 /// Variable type
@@ -79,15 +78,6 @@ impl Literal {
         Self(((input + 1) << Self::VAR_LSB) | ((negative as usize) << Self::POLARITY_BIT))
     }
 
-    /// Create a new literal from an input variable (value range `1..`) or false
-    /// (`0`)
-    #[track_caller]
-    #[inline]
-    #[warn(unused)] //TODO: Remove?
-    const fn from_input_or_false(negative: bool, input: Var) -> Self {
-        debug_assert!(input <= Self::MAX_INPUT + 1, "input too large");
-        Self((input << Self::VAR_LSB) | ((negative as usize) << Self::POLARITY_BIT))
-    }
 
     /// Create a new literal from a gate number
     #[track_caller]
@@ -503,5 +493,18 @@ impl Circuit {
     pub fn get_size_of_clause(&self, i:usize) -> Option<usize> {
         let cl = self.clauses.clause(i)?;
         Some(cl.len())
+    }
+
+    pub fn add_order(&mut self, order:Option<Vec<Var>>) {
+        match order {
+            None => return,
+            Some(ord) => self.inputs.order = ord
+        }
+    }
+
+    pub fn get_var_order(&self) -> Option<Vec<Var>> {
+        let ord = &self.inputs.order;
+        if ord.is_empty() { return None }
+        Some(ord.clone())
     }
 }

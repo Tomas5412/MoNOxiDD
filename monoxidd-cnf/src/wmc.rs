@@ -83,13 +83,13 @@ pub fn addmc<'id>(
     circuit: &Circuit,
     one: &Node,
     pi: &[usize],
+    rho : &Vec<usize>,
+    clause_ranks : ClusterHeuristic,
     debug: bool
 ) -> AllocResult<F64> {
-    let seed = 5412;
-    let rho = get_cluster_var_order(circuit, seed);
-    let ranks = get_clause_ranks(circuit, &rho);
+    let ranks = get_clause_ranks(circuit, rho, clause_ranks);
     let m = ranks.values().copied().max().unwrap_or(0) as usize;
-    let mut all_vars: BTreeMap<usize,Var> = BTreeMap::new(); // cambiar a // set of all used variables
+    let mut all_vars: BTreeMap<usize,Var> = BTreeMap::new(); // set of all used variables
     let mut ks = Vec::new(); // vector of clusters of ADDs
     let mut xis = Vec::new(); // vector of used variables per cluster
 
@@ -148,19 +148,19 @@ pub fn addmc<'id>(
         }
     
         if i < m {
-            let j = choose_cluster(&ai, i);
+            let j = choose_cluster(&ks, i, m);
             ks[m - j as usize].push(ai);
         } else {
             result = Some(ai.eval(std::iter::empty::<(VarNo, bool)>()));
         }
 
-        if debug {
+        if debug { // gc'ing after a cluster is overkill when 20% of variables force a gc.
             println!("time elapsed calculating cluster {}: {:.2?}", i, now.elapsed());
-            println!("gc count calculating cluster {}: {}", i, manager.gc());
-            println!("inner node count calculating cluster {}: {}", i, manager.num_inner_nodes());
+            // println!("gc count calculating cluster {}: {}", i, manager.gc());
+            // println!("inner node count calculating cluster {}: {}", i, manager.num_inner_nodes());
         }
         else {
-            manager.gc();
+            // manager.gc();
         }
 
     }
@@ -169,7 +169,7 @@ pub fn addmc<'id>(
 
 
 fn setup_manager(num_vars: usize) -> MTBDDManagerRef<F64> {
-    let manager_ref: MTBDDManagerRef<F64> = oxidd::mtbdd::new_manager(19000000, 20000000, 20000000, 16);
+    let manager_ref: MTBDDManagerRef<F64> = oxidd::mtbdd::new_manager(190000000, 200000000, 2000, 16);
     manager_ref.with_manager_exclusive(|manager| {
         manager.add_vars(u32::try_from(num_vars).expect("too many variables"));
     });
@@ -189,8 +189,8 @@ pub fn calculate_wmc(
     debug: bool, 
     wmc_type: &str,
     diagram_var_order: Heuristic,
-    _cluster_var_order: Heuristic,
-    _cluster_rank: &str,
+    cluster_var_order: Heuristic,
+    cluster_rank: ClusterHeuristic,
     _choose_cluster: &str) -> AllocResult<F64> {
 
     let wmctype = wmc_type.trim().to_lowercase();
@@ -206,6 +206,8 @@ pub fn calculate_wmc(
                         let seed = 5412;
                         let pi = get_diagram_var_order(circuit, seed, diagram_var_order);
 
+                        let rho = get_cluster_var_order(circuit, seed, cluster_var_order);
+
                         manager_ref.with_manager_exclusive(|manager| -> () {
                             let pi32 = pi.clone();
                             let pi32:Vec<u32> = pi32.iter().map(|&x| x as u32).collect();
@@ -214,7 +216,7 @@ pub fn calculate_wmc(
 
                         manager_ref.with_manager_shared(|manager| -> AllocResult<F64> {
                                     let one = Node::constant(manager, F64::from(1.0))?;
-                                    addmc(manager, circuit, &one, &pi, debug)
+                                    addmc(manager, circuit, &one, &pi, &rho, cluster_rank, debug)
                                 })
                     },
             &_ => unreachable!()

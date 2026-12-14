@@ -14,7 +14,7 @@ pub enum VarHeuristic {
 // Te pide el trait ToString, pero con display funcionta tambn
 impl Display for VarHeuristic {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let s = match self{
+        let _s = match self{
             Self::FromFile => "from-file",
             Self::Mcs => "mcs",
             Self::InvMcs => "inv-mcs",
@@ -24,7 +24,25 @@ impl Display for VarHeuristic {
     }
 }
 
+#[derive(Debug, Clone, ValueEnum)]
+pub enum ClHeuristic {
+    Mono,
+    Bucket,
+    Bouquet,
+}
 
+
+// Te pide el trait ToString, pero con display funcionta tambn
+impl Display for ClHeuristic {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let _s = match self{
+            Self::Mono => "mono",
+            Self::Bucket => "bucket",
+            Self::Bouquet => "bouquet",
+        };
+        write!(f, "")
+    }
+}
 
 #[derive(Parser, Debug, Clone)]
 pub struct CnfCommand{
@@ -44,8 +62,8 @@ pub struct CnfCommand{
     #[arg(long, value_enum, default_value_t = VarHeuristic::Random)]
     pub cluster_var_order: VarHeuristic,
     /// Heuristic for choosing the clause rank
-    #[arg(long, default_value = "Mono")]
-    pub cluster_rank: String,
+    #[arg(long, value_enum, default_value_t = ClHeuristic::Mono)]
+    pub cluster_rank: ClHeuristic,
     /// Heuristic for choosing the next cluster
     #[arg(long, default_value = "List")]
     pub choose_cluster: String,
@@ -75,8 +93,8 @@ pub struct FTCommand{
     #[arg(long, value_enum, default_value_t = VarHeuristic::Random)]
     pub cluster_var_order: VarHeuristic,
     /// Heuristic for clause rank
-    #[arg(long, default_value = "Mono")]
-    pub cluster_rank: String,
+    #[arg(long, value_enum, default_value_t = ClHeuristic::Mono)]
+    pub cluster_rank: ClHeuristic,
     /// Heuristic for choosing the next cluster
     #[arg(long, default_value = "List")]
     pub choose_cluster: String,

@@ -5,9 +5,10 @@ use nom::multi::many0_count;
 use nom::sequence::{preceded};
 use nom::{Err, IResult};
 use nom::branch::alt;
+use nom::multi::many0;
 use monoxidd::{Circuit, Literal, VarSet};
 use crate::util::{
-    self, MAX_CAPACITY, context_loc, fail, line_span, word, word_span, weight_line
+    self, MAX_CAPACITY, context_loc, fail, line_span, word, word_span, weight_line, is_permutation, variable_order_line
 };
 
 
@@ -22,7 +23,15 @@ fn cnf_format<'a, E: ParseError<&'a [u8]> + ContextError<&'a [u8]>>(
     context_loc(|| word_span(input), "format must be 'cnf'", word(inner))(input)
 }
 
-
+fn preamble_header<'a, E: ParseError<&'a [u8]> + ContextError<&'a [u8]>>(
+    input: &'a [u8],
+) -> IResult<&'a [u8], Option<Vec<usize>>, E> {
+    let (input, lines) = many0(alt((
+        map(util::comment, |_| None),
+        map(variable_order_line, Some),
+    )))(input)?;
+    Ok((input, lines.into_iter().flatten().last()))
+}
 
 /// Parses a problem line, i.e., `p cnf <#vars> <#clauses>`
 ///
@@ -68,7 +77,7 @@ fn problem_line<'a, E: ParseError<&'a [u8]> + ContextError<&'a [u8]>>(
 pub struct Preamble {
     vars: VarSet,
     num_clauses: usize,
-    // clause_tree: Option<Tree<usize>>,
+    variable_order: Option<Vec<usize>>,
 
 }
 
@@ -79,11 +88,23 @@ where
     E: ParseError<&'a [u8]> + ContextError<&'a [u8]> + FromExternalError<&'a [u8], String>,
 {
     move |input| {
-            let (input, (num_vars, num_clauses)) =
-                preceded(many0_count(util::comment), problem_line)(input)?;
+                let (input, var_order) = preamble_header(input)?;
+                let (input, (num_vars, num_clauses)) = problem_line(input)?;
+
+                if let Some(order) = &var_order {
+                    if !is_permutation(order, num_vars.1) {
+                        return Err(Err::Failure(E::from_external_error(
+                            input,
+                            ErrorKind::Fail,
+                            format!("'vo' must list each of the {} variables exactly once", num_vars.1),
+                        )));
+                    }
+                }
+            let variable_order: Option<Vec<usize>> = var_order.map(|o| o.into_iter().map(|v| v - 1).collect());
             let preamble = Preamble {
                 vars: VarSet::new(num_vars.1),
                 num_clauses: num_clauses.1,
+                variable_order: variable_order,
             };
             Ok((input, preamble))
     }
@@ -133,10 +154,11 @@ pub fn parse_input<'a, E>(
             let Preamble {
                 vars,
                 num_clauses,
-                ..
+                variable_order
             } = preamble;
             let num_vars = vars.len();
             let mut circuit = Circuit::new(vars);
+            circuit.add_order(variable_order);
             circuit.add_clause();
 
             let mut neg = false;

@@ -13,6 +13,7 @@ use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
 use rand::SeedableRng;
 use std::collections::HashMap;
+use std::cmp::{min,max};
 
 
 pub type VarOrder = Vec<Var>;
@@ -25,6 +26,12 @@ pub enum Heuristic{
     Random,
     Mcs,
     InvMcs
+}
+
+pub enum ClusterHeuristic{
+    Mono,
+    Bucket,
+    Bouquet
 }
 
 
@@ -54,24 +61,52 @@ fn mcs(circuit: &Circuit, invert:bool) -> VarOrder {
     order
 }
 
+fn get_order_from_circuit(circuit: &Circuit) -> VarOrder {
+    circuit.get_var_order().expect("Variable order expected")
+}
+
 pub fn get_diagram_var_order(circuit: &Circuit, seed: u64, order:Heuristic) -> VarOrder {
     match order {
         Heuristic::Mcs => mcs(circuit, false),
         Heuristic::InvMcs => mcs(circuit, true),
         Heuristic::Random => random_var_order(circuit.num_inputs(), seed),
-        Heuristic::FromFile => todo!(),
+        Heuristic::FromFile => get_order_from_circuit(circuit),
     }
     
 }
 
-pub fn get_cluster_var_order(circuit: &Circuit, seed: u64) -> VarOrder {
-    // Different seed for independance
-    random_var_order(circuit.num_inputs(), seed.wrapping_add(1))
+pub fn get_cluster_var_order(circuit: &Circuit, seed: u64, order:Heuristic) -> VarOrder {
+    match order {
+        Heuristic::Mcs => mcs(circuit, false),
+        Heuristic::InvMcs => mcs(circuit, true),
+        Heuristic::Random => random_var_order(circuit.num_inputs(), seed.wrapping_add(1)), // Just so that the diagram and cluster orders are different.
+        Heuristic::FromFile => get_order_from_circuit(circuit),
+    }
+}
+
+
+fn clause_ranking(circuit: &Circuit, rho: &VarOrder, invert:bool) -> ClauseOrder {
+    let m = circuit.num_clauses();
+    let mut co = HashMap::with_capacity(circuit.num_clauses());
+    for i in 0..m {
+        let mut rank = if invert { circuit.num_inputs() + 1 } else { 0 };
+        for var in circuit.get_vars_of_clause(i).expect("clause outside range") {
+            let v_rank = rho.iter().position(|&x| x == var).expect("variable outside range");
+            if invert {rank = min(rank, v_rank)} else {rank = max(rank, v_rank)};   
+        }
+        co.insert(i,rank);
+    }
+    co
 }
 
 /// For now every clause gets rank 1, so there is a single cluster.
-pub fn get_clause_ranks(circuit: &Circuit, _rho: &VarOrder) -> ClauseOrder {
-    (0..circuit.num_clauses()).map(|i| (i, 1)).collect()
+pub fn get_clause_ranks(circuit: &Circuit, rho: &VarOrder, method:ClusterHeuristic) -> ClauseOrder {
+    match method {
+        ClusterHeuristic::Mono => (0..circuit.num_clauses()).map(|i| (i, 1)).collect(),
+        ClusterHeuristic::Bucket => clause_ranking(circuit, rho, true),
+        ClusterHeuristic::Bouquet => clause_ranking(circuit, rho, false),
+            }
+    
 }
 
 /// All clause indices with the given rank, sorted so the result is deterministic.
@@ -125,7 +160,15 @@ pub fn mult_and_project<'id>(
     add.mul(&w_add)?.project(&v)
 }
 
-pub fn choose_cluster(_ai:&Node, _i:usize)-> i64 { 1 }
+pub fn choose_cluster(ks: &[Vec<Node>], i: usize, m: usize) -> usize {
+    // After i pops, clusters i+1..=m are left, and cluster j is stored at index m - j.
+    for j in (i + 1)..=m {
+        if !ks[m - j].is_empty() {
+            return j;
+        }
+    }
+    m
+}
 
 
 pub fn make_gaifman_graph(circuit: &Circuit)-> UnGraph<Var, ()> {
