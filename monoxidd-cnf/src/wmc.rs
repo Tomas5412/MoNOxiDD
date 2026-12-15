@@ -136,13 +136,13 @@ pub fn addmc<'id>(
         now = Instant::now();
         
         let mut ai = mult_adds(one, &k_i)?;
-        if debug {println!("gc count after multiplying all of cluster {}: {}", i, manager.gc());} else {manager.gc();}
-        for (order, x) in xi {
+        // if debug {println!("gc count after multiplying all of cluster {}: {}", i, manager.gc());} else {manager.gc();}
+        for (_, x) in xi {
             ai = mult_and_project(manager, one, x, circuit, &ai)?;
-            if order % 5 == 0 {  
+            if manager.num_inner_nodes() > 100000000 {
                 if debug { 
-                    println!("gc count projecting variable {}: {}", x, manager.gc());
-                    println!("node count projecting variable {}: {}", x, manager.num_inner_nodes());
+                    println!("Capacity almost reached: {}. Libterated {}", manager.num_inner_nodes(), manager.gc());
+                    println!("node count after projecting variable {}: {}", x, manager.num_inner_nodes());
                 } else { manager.gc(); }
             }
         }
@@ -169,7 +169,7 @@ pub fn addmc<'id>(
 
 
 fn setup_manager(num_vars: usize) -> MTBDDManagerRef<F64> {
-    let manager_ref: MTBDDManagerRef<F64> = oxidd::mtbdd::new_manager(190000000, 200000000, 2000, 16);
+    let manager_ref: MTBDDManagerRef<F64> = oxidd::mtbdd::new_manager(190000000, 200000000, 512, 1);
     manager_ref.with_manager_exclusive(|manager| {
         manager.add_vars(u32::try_from(num_vars).expect("too many variables"));
     });

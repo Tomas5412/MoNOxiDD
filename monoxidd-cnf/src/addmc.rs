@@ -13,7 +13,6 @@ use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
 use rand::SeedableRng;
 use std::collections::HashMap;
-use std::cmp::{min,max};
 
 
 pub type VarOrder = Vec<Var>;
@@ -85,16 +84,22 @@ pub fn get_cluster_var_order(circuit: &Circuit, seed: u64, order:Heuristic) -> V
 }
 
 
-fn clause_ranking(circuit: &Circuit, rho: &VarOrder, invert:bool) -> ClauseOrder {
-    let m = circuit.num_clauses();
+fn clause_ranking(circuit: &Circuit, rho: &VarOrder, invert: bool) -> ClauseOrder {
+    let n = circuit.num_inputs();
+    let mut pos = vec![0usize; n];
+    for (p, &v) in rho.iter().enumerate() {
+        pos[v] = p + 1; // 1-based, because clusters are numbered 1..=m
+    }
+
     let mut co = HashMap::with_capacity(circuit.num_clauses());
-    for i in 0..m {
-        let mut rank = if invert { circuit.num_inputs() + 1 } else { 0 };
-        for var in circuit.get_vars_of_clause(i).expect("clause outside range") {
-            let v_rank = rho.iter().position(|&x| x == var).expect("variable outside range");
-            if invert {rank = min(rank, v_rank)} else {rank = max(rank, v_rank)};   
-        }
-        co.insert(i,rank);
+    for i in 0..circuit.num_clauses() {
+        let ranks = circuit
+            .get_vars_of_clause(i)
+            .expect("clause outside range")
+            .into_iter()
+            .map(|v| pos[v]);
+        let rank = (if invert { ranks.min() } else { ranks.max() }).unwrap_or(1);
+        co.insert(i, rank);
     }
     co
 }
